@@ -91,13 +91,18 @@ export default function StudentPage() {
                 课程
                 <select value={appealForm.gradeId} onChange={(event) => setAppealForm((current) => ({ ...current, gradeId: event.target.value }))} required>
                   <option value="">选择课程</option>
-                  {transcript.grades.map((grade) => (
+                  {transcript.grades.filter((g) => g.isLocked).map((grade) => (
                     <option key={grade.id} value={grade.id}>
                       {grade.courseName} - {grade.score} 分
                     </option>
                   ))}
                 </select>
               </label>
+              {transcript.grades.filter((g) => !g.isLocked).length > 0 && (
+                <p className="muted" style={{ fontSize: "12px", marginTop: "-8px" }}>
+                  仅已审核锁定的成绩可发起申诉
+                </p>
+              )}
               <label>
                 申诉理由
                 <textarea value={appealForm.reason} onChange={(event) => setAppealForm((current) => ({ ...current, reason: event.target.value }))} required rows="6" />

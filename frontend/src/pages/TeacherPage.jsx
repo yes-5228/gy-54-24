@@ -40,7 +40,7 @@ export default function TeacherPage() {
     setSaving(true);
     try {
       await api.createGrade(form);
-      setNotice({ type: "success", message: "成绩已录入" });
+      setNotice({ type: "success", message: "成绩已录入，请审核确认后锁定" });
       setForm({ ...initialForm, teacher: form.teacher, semester: form.semester });
       await loadGrades();
     } catch (error) {
@@ -61,12 +61,32 @@ export default function TeacherPage() {
     }
   };
 
+  const lockGrade = async (gradeId) => {
+    try {
+      const result = await api.lockGrade(gradeId);
+      setGrades((items) => items.map((item) => (item.id === gradeId ? result.grade : item)));
+      setNotice({ type: "success", message: result.message || "成绩已审核锁定" });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    }
+  };
+
+  const unlockGrade = async (gradeId) => {
+    try {
+      const result = await api.unlockGrade(gradeId);
+      setGrades((items) => items.map((item) => (item.id === gradeId ? result.grade : item)));
+      setNotice({ type: "success", message: result.message || "成绩已解锁" });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    }
+  };
+
   return (
     <section className="page">
       <header className="page-header">
         <div>
           <h1>教师成绩录入</h1>
-          <p>录入课程成绩，系统自动换算等级与绩点。</p>
+          <p>录入课程成绩，系统自动换算等级与绩点。审核后成绩将锁定，需通过申诉流程变更。</p>
         </div>
       </header>
 
@@ -123,8 +143,13 @@ export default function TeacherPage() {
         <div className="panel">
           <div className="panel-head">
             <h2>最近成绩</h2>
+            <span className="muted">共 {grades.length} 条</span>
           </div>
-          <GradeTable grades={grades} onScoreChange={changeScore} />
+          <GradeTable
+            grades={grades}
+            onScoreChange={changeScore}
+            onLock={lockGrade}
+          />
         </div>
       </div>
     </section>

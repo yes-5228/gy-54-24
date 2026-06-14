@@ -32,11 +32,14 @@ class Grade(db.Model):
     score = db.Column(db.Float, nullable=False)
     semester = db.Column(db.String(40), nullable=False)
     teacher = db.Column(db.String(80), nullable=False)
+    is_locked = db.Column(db.Boolean, default=False, nullable=False)
+    locked_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     student = db.relationship("Student", back_populates="grades")
     appeals = db.relationship("Appeal", back_populates="grade", cascade="all, delete-orphan")
+    changes = db.relationship("GradeChange", back_populates="grade", cascade="all, delete-orphan")
 
     def to_dict(self):
         from .services.gpa import score_to_letter, score_to_point
@@ -53,6 +56,8 @@ class Grade(db.Model):
             "letter": score_to_letter(self.score),
             "semester": self.semester,
             "teacher": self.teacher,
+            "isLocked": self.is_locked,
+            "lockedAt": self.locked_at.isoformat() if self.locked_at else None,
             "appealStatus": latest_appeal[0].status if latest_appeal else None,
             "createdAt": self.created_at.isoformat(),
             "updatedAt": self.updated_at.isoformat(),
@@ -66,6 +71,7 @@ class Appeal(db.Model):
     reason = db.Column(db.Text, nullable=False)
     status = db.Column(db.String(20), default="pending", nullable=False)
     teacher_response = db.Column(db.Text, default="")
+    new_score = db.Column(db.Float)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -82,6 +88,30 @@ class Appeal(db.Model):
             "reason": self.reason,
             "status": self.status,
             "teacherResponse": self.teacher_response,
+            "newScore": self.new_score,
             "createdAt": self.created_at.isoformat(),
             "updatedAt": self.updated_at.isoformat(),
+        }
+
+
+class GradeChange(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    grade_id = db.Column(db.Integer, db.ForeignKey("grade.id"), nullable=False)
+    old_score = db.Column(db.Float, nullable=False)
+    new_score = db.Column(db.Float, nullable=False)
+    reason = db.Column(db.Text, default="")
+    operator = db.Column(db.String(80), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    grade = db.relationship("Grade", back_populates="changes")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "gradeId": self.grade_id,
+            "oldScore": self.old_score,
+            "newScore": self.new_score,
+            "reason": self.reason,
+            "operator": self.operator,
+            "createdAt": self.created_at.isoformat(),
         }

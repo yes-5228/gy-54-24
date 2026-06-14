@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 
 from ..models import Grade
-from ..services.grade_service import create_grade, list_grades, update_grade
+from ..services.grade_service import create_grade, list_grades, lock_grade, unlock_grade, update_grade, get_grade_changes
 from ..utils.validation import require_fields, validate_score
 
 grades_bp = Blueprint("grades", __name__)
@@ -39,4 +39,28 @@ def update(grade_id):
         if error:
             return jsonify({"message": error}), 400
 
-    return jsonify(update_grade(grade, payload).to_dict())
+    updated, error = update_grade(grade, payload)
+    if error:
+        return jsonify({"message": error}), 400
+    return jsonify(updated.to_dict())
+
+
+@grades_bp.post("/<int:grade_id>/lock")
+def lock(grade_id):
+    grade = Grade.query.get_or_404(grade_id)
+    locked, message = lock_grade(grade)
+    return jsonify({"grade": locked.to_dict(), "message": message})
+
+
+@grades_bp.post("/<int:grade_id>/unlock")
+def unlock(grade_id):
+    grade = Grade.query.get_or_404(grade_id)
+    unlocked, message = unlock_grade(grade)
+    return jsonify({"grade": unlocked.to_dict(), "message": message})
+
+
+@grades_bp.get("/<int:grade_id>/changes")
+def list_changes(grade_id):
+    grade = Grade.query.get_or_404(grade_id)
+    changes = get_grade_changes(grade)
+    return jsonify([change.to_dict() for change in changes])

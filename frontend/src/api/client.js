@@ -29,6 +29,15 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  lockGrade: (id) =>
+    request(`/grades/${id}/lock`, {
+      method: "POST",
+    }),
+  unlockGrade: (id) =>
+    request(`/grades/${id}/unlock`, {
+      method: "POST",
+    }),
+  getGradeChanges: (id) => request(`/grades/${id}/changes`),
   getTranscript: (studentNo) => request(`/students/${studentNo}/transcript`),
   listAppeals: () => request("/appeals"),
   createAppeal: (payload) =>
